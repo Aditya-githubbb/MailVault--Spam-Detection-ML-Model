@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MailVault –ML Based Spam Detection App</title>
+<link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+    </div>
+    <div>
+      <div class="logo-text">MailVault</div>
+      <div class="logo-sub">ML-Based Spam Detection App</div>
+    </div>
+  </div>
+  <nav>
+    <a class="nav-item" onclick="switchPage('dashboard')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Dashboard
+    </a>
+    <a class="nav-item active" onclick="switchPage('check')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      New Check
+    </a>
+    <a class="nav-item" onclick="switchPage('history')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      History
+      <span class="nav-badge" id="historyCount">0</span>
+    </a>
+  </nav>
+  <div class="sidebar-footer">Made with ♥ by Aditya Verma</div>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div>
+      <div class="topbar-label" id="topbarLabel">OVERVIEW</div>
+      <div class="topbar-title" id="topbarTitle">Spam Email Detection</div>
+    </div>
+  </div>
+
+  <div class="page active content" id="page-check">
+    <div class="page-header">
+      <div class="eyebrow">Overview</div>
+      <h1>Spam Email Detection</h1>
+    </div>
+
+    <div class="cols">
+      <div class="card">
+        <div class="card-eyebrow">Analyze a new email</div>
+        <div class="card-title">Paste any suspicious message and let MailVault classify it.</div>
+        <div class="card-desc">This model detects spam, phishing attempts, and fraud patterns with a confidence score so you can act quickly.</div>
+
+        <div class="form-group">
+          <label class="form-label" for="subject">Subject</label>
+          <input class="form-input" id="subject" type="text" placeholder="e.g. Urgent: Verify your account now">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="emailBody">Email Content</label>
+          <textarea class="form-textarea" id="emailBody" placeholder="Paste the full body of the email you want to analyze..."></textarea>
+        </div>
+
+        <div id="errorMsg" class="error-msg"></div>
+
+        <div class="form-footer">
+          <span class="form-hint">Powered by <strong>Naive Bayes & Logistic Regression ML models</strong></span>
+          <button class="btn-analyze" id="analyzeBtn" onclick="analyzeEmail()">
+            <span id="btnText">Analyze Email</span>
+            <div class="spinner" id="spinner"></div>
+            <svg id="btnArrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="result-panel">
+        <div class="result-header">
+          <div class="eyebrow">Detection Result</div>
+          <p>Classification and confidence score for the last analyzed email.</p>
+        </div>
+
+        <div class="empty-state" id="emptyState">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <div>
+            <h4>No analysis yet</h4>
+            <p>Submit an email using the form on the left. The classification result, confidence score, and explanation will appear here.</p>
+          </div>
+        </div>
+
+        <div class="result-card" id="resultCard">
+          <div class="result-badge" id="resultBadge">
+            <div class="badge-icon" id="badgeIcon"></div>
+            <div>
+              <div class="badge-label" id="resultLabel"></div>
+              <div class="badge-sub" id="resultSub"></div>
+            </div>
+          </div>
+          <div class="result-body">
+          
+            <div>
+              <div class="conf-row">
+                <span class="conf-label">Confidence</span>
+                <span class="conf-val" id="confVal"></span>
+              </div>
+              <div class="conf-bar"><div class="conf-fill" id="confFill"></div></div>
+            </div>
+
+            <div class="risk-row">
+              <span>Risk Level</span>
+              <span class="risk-tag" id="riskTag"></span>
+            </div>
+
+            <div class="indicators-section">
+              <h4>Spam Signals Detected</h4>
+              <div class="indicator-list" id="indicatorList"></div>
+            </div>
+
+            <div class="model-comparison">
+              <h4>Model Comparison</h4>
+              <div class="model-row">
+                <span class="model-name">Naive Bayes</span>
+                <span class="model-pred" id="nbPred"></span>
+                <span class="model-conf" id="nbConf"></span>
+              </div>
+              <div class="model-row">
+                <span class="model-name">Logistic Regression</span>
+                <span class="model-pred" id="lrPred"></span>
+                <span class="model-conf" id="lrConf"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <div class="page content" id="page-dashboard">
+    <div class="page-header">
+      <div class="eyebrow">Overview</div>
+      <h1>Dashboard</h1>
+    </div>
+
+    <div class="metric-grid" id="metricGrid">
+      <div class="metric-card">
+        <div class="m-label">Emails Analyzed</div>
+        <div class="m-value" id="totalCount">0</div>
+        <div class="m-model">this session</div>
+      </div>
+      <div class="metric-card">
+        <div class="m-label">Spam Detected</div>
+        <div class="m-value" style="color:var(--red)" id="spamCount">0</div>
+        <div class="m-model">flagged as spam</div>
+      </div>
+      <div class="metric-card">
+        <div class="m-label">Safe Emails</div>
+        <div class="m-value" style="color:var(--green)" id="hamCount">0</div>
+        <div class="m-model">classified as ham</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-eyebrow">Model Performance</div>
+      <div class="card-title" style="font-size:17px;">Trained ML Models</div>
+      <div id="metricsContent" style="margin-top:16px;display:flex;gap:16px;flex-wrap:wrap;"></div>
+    </div>
+
+    <div class="card" style="margin-top:0;">
+      <div class="card-eyebrow">Quick Test Samples</div>
+      <div class="card-title" style="font-size:17px;">Try these examples</div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px;" id="sampleEmails"></div>
+    </div>
+  </div>
+
+  <div class="page content" id="page-history">
+    <div class="page-header">
+      <div class="eyebrow">Records</div>
+      <h1>Analysis History</h1>
+    </div>
+
+    <div class="card">
+      <div id="historyEmpty" class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <div>
+          <h4>No history yet</h4>
+          <p>Start analyzing emails to see your results here.</p>
+        </div>
+      </div>
+      <div class="history-list" id="historyList" style="display:none;"></div>
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = 'http://localhost:3000';
+let localHistory = [];
+
+const pages = {
+  check:     { label: 'OVERVIEW', title: 'Spam Email Detection' },
+  dashboard: { label: 'OVERVIEW', title: 'Dashboard' },
+  history:   { label: 'RECORDS',  title: 'Analysis History' }
+};
+
+function switchPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const navItems = document.querySelectorAll('.nav-item');
+  navItems.forEach(n => {
+    if (n.getAttribute('onclick').includes(name)) n.classList.add('active');
+  });
+
+  document.getElementById('topbarLabel').textContent = pages[name].label;
+  document.getElementById('topbarTitle').textContent = pages[name].title;
+
+  if (name === 'dashboard') loadDashboard();
+  if (name === 'history')   renderHistory();
+}
+
+async function analyzeEmail() {
+  const subject  = document.getElementById('subject').value.trim();
+  const body     = document.getElementById('emailBody').value.trim();
+  const errEl    = document.getElementById('errorMsg');
+
+  errEl.style.display = 'none';
+
+  if (!body) {
+    errEl.textContent = 'Please paste an email body before analyzing.';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  const btn       = document.getElementById('analyzeBtn');
+  const btnText   = document.getElementById('btnText');
+  const spinner   = document.getElementById('spinner');
+  const btnArrow  = document.getElementById('btnArrow');
+  btn.disabled    = true;
+  btnText.textContent = 'Analyzing…';
+  spinner.style.display = 'block';
+  btnArrow.style.display = 'none';
+
+  try {
+    const res = await fetch(`${API}/api/analyze`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ subject, body })
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error || 'Server error');
+    }
+
+    const data = await res.json();
+    displayResult(data);
+    localHistory.unshift(data);
+    updateHistoryBadge();
+    showToast(`Analysis complete: ${data.classification}`);
+  } catch (e) {
+    errEl.textContent = `Error: ${e.message}. Make sure the Flask server is running (python app.py).`;
+    errEl.style.display = 'block';
+  } finally {
+    btn.disabled    = false;
+    btnText.textContent = 'Analyze Email';
+    spinner.style.display = 'none';
+    btnArrow.style.display = 'block';
+  }
+}
+
+function displayResult(d) {
+  const isSpam = d.is_spam;
+
+  document.getElementById('emptyState').style.display  = 'none';
+  const card = document.getElementById('resultCard');
+  card.classList.add('visible');
+
+  const badge = document.getElementById('resultBadge');
+  badge.className = 'result-badge ' + (isSpam ? 'spam-bg' : 'ham-bg');
+  document.getElementById('badgeIcon').textContent = isSpam ? '⚠️' : '✅';
+  document.getElementById('resultLabel').textContent  = d.classification;
+  document.getElementById('resultSub').textContent   = `${d.confidence}% confidence`;
+
+  document.getElementById('confVal').textContent   = d.confidence + '%';
+  const fill = document.getElementById('confFill');
+  fill.style.width = d.confidence + '%';
+  fill.className = 'conf-fill ' + (isSpam ? 'spam-fill' : 'ham-fill');
+
+  const riskEl = document.getElementById('riskTag');
+  riskEl.textContent = d.risk_level + ' Risk';
+  riskEl.className = 'risk-tag risk-' + d.risk_level.toLowerCase();
+
+  const indList = document.getElementById('indicatorList');
+  if (d.indicators && d.indicators.length > 0) {
+    indList.innerHTML = d.indicators.map(i =>
+      `<div class="indicator-item"><div class="indicator-dot"></div><span>${i}</span></div>`
+    ).join('');
+  } else {
+    indList.innerHTML = '<div class="no-indicators" style="color:var(--green)">✓ No suspicious patterns detected</div>';
+  }
+
+  const nb = d.models.naive_bayes;
+  const lr = d.models.logistic_regression;
+  document.getElementById('nbPred').textContent  = nb.prediction;
+  document.getElementById('nbPred').className    = 'model-pred ' + (nb.prediction === 'SPAM' ? 'pred-spam' : 'pred-ham');
+  document.getElementById('nbConf').textContent  = nb.confidence + '%';
+  document.getElementById('lrPred').textContent  = lr.prediction;
+  document.getElementById('lrPred').className    = 'model-pred ' + (lr.prediction === 'SPAM' ? 'pred-spam' : 'pred-ham');
+  document.getElementById('lrConf').textContent  = lr.confidence + '%';
+}
+
+async function loadDashboard() {
+  
+  document.getElementById('totalCount').textContent = localHistory.length;
+  document.getElementById('spamCount').textContent  = localHistory.filter(h => h.is_spam).length;
+  document.getElementById('hamCount').textContent   = localHistory.filter(h => !h.is_spam).length;
+
+
+  try {
+    const res = await fetch(`${API}/api/metrics`);
+    const metrics = await res.json();
+    const mc = document.getElementById('metricsContent');
+    mc.innerHTML = Object.entries(metrics).map(([name, m]) => `
+      <div style="background:var(--bg-card);border:1px solid var(--border-light);border-radius:10px;padding:16px 20px;flex:1;min-width:200px;">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--text-muted);margin-bottom:10px;">${name.replace('_', ' ')}</div>
+        <div style="display:flex;gap:20px;">
+          <div><div style="font-size:20px;font-weight:800;color:var(--green)">${(m.accuracy*100).toFixed(1)}%</div><div style="font-size:11px;color:var(--text-muted)">Accuracy</div></div>
+          <div><div style="font-size:20px;font-weight:800;">${(m.precision*100).toFixed(1)}%</div><div style="font-size:11px;color:var(--text-muted)">Precision</div></div>
+          <div><div style="font-size:20px;font-weight:800;">${(m.recall*100).toFixed(1)}%</div><div style="font-size:11px;color:var(--text-muted)">Recall</div></div>
+        </div>
+      </div>
+    `).join('');
+  } catch(e) {
+    document.getElementById('metricsContent').innerHTML = '<div style="color:var(--text-sec);font-size:13px;">Start the Flask server to see model metrics.</div>';
+  }
+
+  const samples = [
+    { label: 'Spam', subject: 'You won $1,000,000!', body: 'WINNER!! Congratulations! You have been selected to win $1,000,000. Click here to claim your prize now! Act fast, this offer expires in 24 hours!' },
+    { label: 'Ham',  subject: 'Meeting tomorrow', body: 'Hi, just wanted to confirm our meeting tomorrow at 3pm. Could you please bring the project documents? Thanks!' },
+    { label: 'Spam', subject: 'Urgent: Verify your account', body: 'Your PayPal account has been limited. Verify your identity immediately at http://paypal-verify.com or your account will be suspended.' },
+  ];
+
+  document.getElementById('sampleEmails').innerHTML = samples.map((s, i) => `
+    <div style="background:var(--bg-card);border:1px solid var(--border-light);border-radius:8px;padding:12px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;"
+         onclick="fillSample(${i})">
+      <span class="history-badge ${s.label === 'Spam' ? 'h-spam' : 'h-ham'}">${s.label}</span>
+      <span style="font-size:13px;font-weight:600;">${s.subject}</span>
+      <span style="font-size:12px;color:var(--text-muted);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${s.body.substring(0,80)}…</span>
+      <span style="font-size:11px;color:var(--accent);">Try →</span>
+    </div>
+  `).join('');
+
+  window._samples = samples;
+}
+
+function fillSample(i) {
+  const s = window._samples[i];
+  document.getElementById('subject').value   = s.subject;
+  document.getElementById('emailBody').value = s.body;
+  switchPage('check');
+}
+
+function renderHistory() {
+  const list  = document.getElementById('historyList');
+  const empty = document.getElementById('historyEmpty');
+
+  if (localHistory.length === 0) {
+    empty.style.display = 'flex';
+    list.style.display  = 'none';
+    return;
+  }
+
+  empty.style.display = 'none';
+  list.style.display  = 'flex';
+  list.innerHTML = localHistory.map(h => `
+    <div class="history-item">
+      <span class="history-badge ${h.is_spam ? 'h-spam' : 'h-ham'}">${h.classification}</span>
+      <span class="history-preview">${h.subject ? `<strong>${h.subject}</strong> — ` : ''}${h.preview}</span>
+      <span class="history-conf">${h.confidence}%</span>
+    </div>
+  `).join('');
+}
+
+function updateHistoryBadge() {
+  document.getElementById('historyCount').textContent = localHistory.length;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+document.getElementById('subject').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('emailBody').focus();
+});
+</script>
+</body>
+</html>
